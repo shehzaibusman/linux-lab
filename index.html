@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Linux lab</title>
-<link rel="stylesheet" href="vendor/xterm.css">
+<meta name="description" content="Beginner Linux challenges with a real Linux machine running in your browser.">
+<link rel="stylesheet" href="lab/xterm.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1620);--ink:light-dark(#14212b,#e6edf2);--mute:light-dark(#53636f,#9fb0bc);--navy:#00416b;--link:light-dark(#00416b,#7cc4f5);--panel:light-dark(#f2f5f8,#122230);--line:light-dark(#d9e1e7,#22384a);--acc:#2fbf71;--term:#0a1118}
 *{box-sizing:border-box;min-width:0}
@@ -121,20 +122,21 @@ details[open]>:not(summary){animation:up .3s ease both}
     <p id="confirm" class="hint hide">Clear all ticks? <button id="yes">Yes, clear</button> <button id="no">Keep them</button></p>
     <div id="levels"></div>
     <p id="none" class="empty hide">No challenges match that search.</p>
-    <p class="foot">Progress is saved in this browser. Next steps once you finish: run <code>vimtutor</code> after <code>sudo apt install vim</code>, then try <a href="https://overthewire.org/wargames/bandit/" target="_blank" rel="noopener">OverTheWire Bandit</a> for puzzle-style practice.</p>
+    <p class="foot">Progress is saved in this browser. Next steps once you finish: learn the vim editor on a full Linux install (run <code>vimtutor</code>), then try <a href="https://overthewire.org/wargames/bandit/" target="_blank" rel="noopener">OverTheWire Bandit</a> for puzzle-style practice.</p>
   </main>
 </div>
 <aside aria-label="Terminal">
-  <div class="tbar"><i class="dot" id="dot"></i><span id="tstat">Connecting...</span><button id="toggle">Hide</button><button id="tclear">Clear</button><button id="recon">Reconnect</button></div>
+  <div class="tbar"><i class="dot" id="dot"></i><span id="tstat">Loading...</span><button id="toggle">Hide</button><button id="tsave" title="Save this machine so your files are here next time">Save</button><button id="tfresh" title="Throw away this machine and start a new one">Start over</button></div>
   <div id="term"></div>
 </aside>
 </div>
 
-<script src="vendor/xterm.js"></script>
-<script src="vendor/addon-fit.js"></script>
+<script src="lab/xterm.js"></script>
+<script src="lab/addon-fit.js"></script>
+<script src="lab/libv86.js"></script>
+<script src="lab/version.js"></script>
 <script>
 {
-const TOKEN="__TOKEN__",MODE="__MODE__";
 const L=[
 {id:"nav",t:"Finding your way",d:"Where am I, what is here, and how do I move?",c:[
 ["Where am I?","Print the full path of the folder you are in right now.","Look for a command whose name means print working directory.","pwd","The path starts at / (the root). Your home folder is usually /home/yourname."],
@@ -170,20 +172,20 @@ const L=[
 ["What is running?","List all processes, then look at them live, sorted by CPU.","ps for a snapshot, top for a live view.","ps aux | less\ntop","In top, press q to quit, M to sort by memory, P for CPU."],
 ["Run in the background","Start sleep 300 in the background, list your jobs, then bring it to the front.","& at the end starts a background job; jobs lists them; fg brings one back.","sleep 300 &\njobs\nfg %1","Ctrl+Z pauses a foreground job; bg resumes it in the background. Ctrl+C stops it."],
 ["Stop a process","Start sleep 600 in the background, find its PID, and end it.","pgrep finds a PID by name; kill sends a signal.","sleep 600 &\npgrep sleep\nkill <PID>","kill sends a polite stop. kill -9 forces it and should be a last resort."],
-["Disk and memory","How full is each disk, and how big is your playground folder?","df for disks, du for folders, free for memory. -h makes sizes readable.","df -h\ndu -sh ~/playground\nfree -h","Full disks are a very common cause of things breaking."],
+["Disk and memory","How full is each disk, and how big is your playground folder?","df for disks, du for folders, free for memory. -h makes sizes readable.","df -h\ndu -sh ~/playground\nfree -h","Full disks are a very common cause of things breaking. This machine lives in memory, so its disks are small in-memory ones."],
 ["System info","Find the kernel version, the distribution name and how long the machine has been up.","uname, a file in /etc that ends in -release, and uptime.","uname -r\ncat /etc/os-release\nuptime","Knowing your distribution tells you which package manager to use."]]},
-{id:"pkg",t:"Software and networking",d:"Install tools and check that the network works.",c:[
-["Update package lists","Refresh the list of available software.","Debian and Ubuntu use apt; Fedora and RHEL use dnf.","sudo apt update","This downloads the catalog only. Nothing is installed or upgraded yet. On Fedora or RHEL the command is sudo dnf check-update."],
-["Install a tool","Install tree and use it to draw your playground folder.","Same package manager, with install.","sudo apt install tree\ntree ~/playground","sudo apt remove tree takes it off again."],
-["Is the network up?","Show your IP addresses and check you can reach 1.1.1.1.","ip addr for addresses; ping with -c to stop after a few tries.","ip addr\nping -c 4 1.1.1.1","If ping by IP works but by name fails, the problem is DNS."],
-["Fetch a web page","Download the headers of https://example.com.","curl -I shows headers only.","curl -I https://example.com","HTTP/2 200 means success; 404 means not found."],
-["Which ports are open?","List the ports your machine is listening on.","ss shows sockets. -t TCP, -u UDP, -l listening, -n numbers, -p process.","sudo ss -tulnp","This is the first check when a service \"isn't reachable\". A fresh practice machine may show none."]]},
+{id:"pkg",t:"Software and networking",d:"Install tools, look at the network, and run a small web server.",c:[
+["Update package lists","Refresh the list of software you can install.","This machine runs Alpine Linux, which uses apk. Debian and Ubuntu use apt; Fedora uses dnf.","sudo apk update","This practice machine is offline, so its package list is a small local one. On Ubuntu the same step is sudo apt update."],
+["Install a tool","Install tree and use it to draw your playground folder.","Same package manager, with add.","sudo apk add tree\ntree ~/playground","sudo apk del tree removes it again. htop is also available here. On Ubuntu: sudo apt install tree."],
+["Is the network up?","Show your network interfaces, then ping your own machine.","ip addr lists interfaces; ping with -c stops after a few tries. 127.0.0.1 always means this machine.","ip addr\nping -c 3 127.0.0.1","lo is the loopback interface. This practice machine has no internet, so lo is the only one that is up."],
+["Run a tiny web server","Serve your playground folder on port 8080, then fetch a file from it with curl.","httpd is a small web server that runs in the background. -p picks the port and -h the folder to serve. curl -I shows headers only.","httpd -p 8080 -h ~/playground\ncurl -I http://localhost:8080/confs.txt","200 OK means success. Ask for a file that doesn't exist to see 404 Not Found."],
+["Which ports are open?","List the ports your machine is listening on, and spot your web server.","ss shows sockets. -t TCP, -u UDP, -l listening, -n numbers, -p process.","sudo ss -tulnp","You should see :8080 from the last challenge. This is the first check when a service \"isn't reachable\"."]]},
 {id:"script",t:"Your first scripts",d:"Variables, loops and conditions, put together into small tools.",c:[
 ["Variables","Store your name in a variable and print a greeting with it.","No spaces around =. Use $ to read the value.","name=\"Sam\"\necho \"Hello, $name\"","Always quote variables: \"$name\" keeps spaces intact."],
 ["A loop","Print the numbers 1 to 5, one per line, with a for loop.","for i in {1..5}; do ...; done","for i in {1..5}; do\n  echo \"$i\"\ndone","Loops work on files too: for f in *.txt; do ...; done"],
 ["A condition","Print \"found\" if ~/playground/confs.txt exists, and \"missing\" if not.","if [ -f file ]; then ...; else ...; fi","if [ -f ~/playground/confs.txt ]; then\n  echo found\nelse\n  echo missing\nfi","-f checks for a file, -d for a folder. Spaces inside [ ] are required."],
 ["Backup script","Write scripts/backup.sh that copies notes into backup/notes-DATE, where DATE is today, then run it.","$(date +%F) inserts today's date. Start the file with #!/bin/bash. Use nano to write it.","#!/bin/bash\nset -e\ndest=~/playground/backup/notes-$(date +%F)\ncp -r ~/playground/notes \"$dest\"\necho \"Backed up to $dest\"","This is the file's content, not commands to paste. set -e stops the script at the first error, which is safer."],
-["Schedule it","Set the backup script to run every day at 6 PM.","crontab -e edits your scheduled jobs. Fields: minute hour day month weekday.","crontab -e\n# add this line:\n0 18 * * * $HOME/playground/scripts/backup.sh","crontab -l lists your jobs. The practice machine doesn't run the cron service, so the job is saved but won't fire here."]]}
+["Schedule it","Set the backup script to run every day at 6 PM.","crontab -e edits your scheduled jobs. Fields: minute hour day month weekday.","crontab -e\n# add this line:\n0 18 * * * $HOME/playground/scripts/backup.sh","crontab -l lists your jobs. The cron service runs on this machine, so the job fires at 6 PM while the page is open."]]}
 ];
 const K="linux-challenges-v1";
 let done={};try{done=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
@@ -195,9 +197,7 @@ $("tot").textContent=total;
 const sol={};
 $("levels").innerHTML=L.map((l,i)=>`<section id="${l.id}"><h2><span class="n">Level ${i+1}</span>${esc(l.t)}</h2><p class="lead">${esc(l.d)}</p><div class="grid">${l.c.map((c,j)=>{const k=l.id+"-"+(j+1);sol[k]=c[3];return `<article class="card" data-k="${k}" data-s="${esc((c[0]+" "+c[1]+" "+c[3]).toLowerCase())}"><label><input type="checkbox" id="c-${k}"><h3>${i+1}.${j+1} ${esc(c[0])}</h3></label><p>${esc(c[1])}</p><details><summary>Hint</summary><p class="hint">${esc(c[2])}</p></details><details><summary>Solution</summary><div class="sol"><pre>${esc(c[3])}</pre><div class="acts"><button type="button" data-send="${k}">Put in terminal</button><button type="button" data-copy="${k}">Copy</button></div></div><p class="why">${esc(c[4])}</p></details></article>`}).join("")}</div></section>`).join("");
 
-const about=MODE==="local"
- ?["This terminal is your own computer's shell. Be careful with rm and sudo.","On a Mac a few commands differ from Linux (apt, ip, ss, free are missing). Restart with ./start.sh (no --local) for the Ubuntu practice machine."]
- :["The terminal on the right is a real Ubuntu 24.04 machine running in Docker on your computer. Nothing you do there touches your own files.","You are user learner, with sudo and no password. Your home folder is kept between sessions; run ./start.sh --reset-home to wipe it.","Put in terminal types a solution at the prompt without running it. Read it, edit placeholders like &lt;PID&gt;, then press Enter.","Use --help after any command (ls --help) to see its options."];
+const about=["The terminal on the right is a real Linux machine (Alpine Linux) running inside this browser tab. It can't touch your own files, and nothing gets installed.","You are user learner, with sudo and no password. It starts fresh each time unless you press Save; it also saves itself every couple of minutes while you work. Start over gives you a brand-new machine.","Put in terminal types a solution at the prompt without running it. Read it, edit placeholders like &lt;PID&gt;, then press Enter.","Use --help after any command (ls --help) to see its options."];
 $("about").innerHTML=about.map(s=>`<li>${s}</li>`).join("");
 
 const nav=$("nav");
@@ -253,38 +253,121 @@ $("no").addEventListener("click",()=>cf.classList.add("hide"));
 $("yes").addEventListener("click",()=>{done={};save();cf.classList.add("hide");paint()});
 paint();
 
-// Terminal
+// Terminal: a Linux machine emulated in this tab by v86
 const host=$("term"),dot=$("dot"),tstat=$("tstat");
 const term=new Terminal({fontFamily:'ui-monospace,Menlo,Consolas,monospace',fontSize:14,cursorBlink:true,scrollback:5000,theme:{background:"#0a1118",foreground:"#cfe3d6",cursor:"#2fbf71",selectionBackground:"#2c4a63"}});
 const fit=new FitAddon.FitAddon();
 term.loadAddon(fit);term.open(host);
-let ws=null;
-const status=(on,msg)=>{dot.classList.toggle("on",on);tstat.textContent=msg};
-const sendSize=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({r:[term.cols,term.rows]}))};
 const refit=()=>{try{fit.fit()}catch(e){}};
-function connect(){
-  if(location.protocol==="file:"||TOKEN.startsWith("__")){status(false,"Not started");term.write("Start the lab with ./start.sh in the linux-lab folder, then use the page it opens.\r\n");return}
-  if(ws)try{ws.close()}catch(e){}
-  term.reset();status(false,MODE==="local"?"Starting your shell...":"Starting Ubuntu...");
-  ws=new WebSocket(`ws://${location.host}/ws?t=${encodeURIComponent(TOKEN)}`);
-  ws.binaryType="arraybuffer";
-  ws.onopen=()=>{status(true,MODE==="local"?"Connected: this computer":"Connected: Ubuntu practice machine");refit();sendSize();term.focus()};
-  ws.onmessage=e=>term.write(new Uint8Array(e.data));
-  ws.onclose=()=>{status(false,"Disconnected");term.write("\r\n\x1b[33m[Session ended. Press Reconnect to start a new one.]\x1b[0m\r\n")};
-}
-term.onData(d=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({i:d}))});
+const status=(on,msg)=>{dot.classList.toggle("on",on);tstat.textContent=msg};
+const say=(msg,color)=>term.write(`\x1b[${color||33}m${msg}\x1b[0m\r\n`);
+const enc=new TextEncoder();
+// Tell Linux the terminal size over the second serial port (read by /etc/lab-init)
+const sendSize=()=>{if(emu&&ready)emu.serial_send_bytes(1,enc.encode(`${term.rows} ${term.cols}\n`))};
 term.onResize(sendSize);
+const time=()=>new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+const KEY="machine-"+(self.LAB_VERSION||"dev");
+let emu=null,ready=false,dirty=false,saving=false,canSave=false,files=null,gen=0;
+
+// Compression and the saved machine (IndexedDB)
+const pipe=(buf,stream)=>new Response(new Blob([buf]).stream().pipeThrough(stream)).arrayBuffer();
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open("linux-lab",1);r.onupgradeneeded=()=>r.result.createObjectStore("s");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=(mode,fn)=>idb().then(db=>new Promise((ok,no)=>{const q=fn(db.transaction("s",mode).objectStore("s"));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
+
+async function saveMachine(){
+  if(!emu||!ready||saving||!canSave)return;
+  saving=true;status(true,"Saving...");
+  try{
+    const packed=await pipe(await emu.save_state(),new CompressionStream("gzip"));
+    await tx("readwrite",s=>s.clear());await tx("readwrite",s=>s.put(packed,KEY));
+    dirty=false;status(true,"Running · saved at "+time());
+  }catch(e){status(true,"Running · couldn't save ("+(e.message||e)+")")}
+  saving=false;
+}
+
+// Load the bundled files: each lab/data-*.js sets LAB_DATA[name] = [gzipped, base64]
+function loadScript(src){return new Promise((ok,no)=>{const el=document.createElement("script");el.src=src;el.onload=ok;el.onerror=()=>no(new Error("missing "+src));document.body.appendChild(el)})}
+async function decode(name){
+  const [gz,b64]=self.LAB_DATA[name];
+  let r;
+  try{r=await fetch("data:application/octet-stream;base64,"+b64)}
+  catch(e){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);r=new Response(u)}
+  const buf=await (gz?pipe(await r.arrayBuffer(),new DecompressionStream("gzip")):r.arrayBuffer());
+  delete self.LAB_DATA[name];
+  return buf;
+}
+async function loadFiles(){
+  const names=["wasm","bios","vgabios","kernel","initrd"];files={};
+  for(let i=0;i<names.length;i++){
+    status(false,`Loading Linux (${i+1} of ${names.length})...`);
+    if(!(self.LAB_DATA&&self.LAB_DATA[names[i]]))await loadScript(`lab/data-${names[i]}.js`);
+    files[names[i]]=await decode(names[i]);
+  }
+}
+
+async function boot(fresh){
+  const my=++gen;ready=false;
+  if(emu){const old=emu;emu=null;try{await old.destroy()}catch(e){}}
+  term.reset();
+  try{if(!files)await loadFiles()}
+  catch(e){status(false,"Couldn't load");say("Linux couldn't load: "+e.message+". Keep the lab folder next to index.html, and try Chrome, Edge, Firefox or Safari.",31);files=null;return}
+  let state=null;
+  if(canSave&&!fresh){try{const s=await tx("readonly",s=>s.get(KEY));if(s)state=await pipe(s,new DecompressionStream("gzip"))}catch(e){}}
+  if(my!==gen)return;
+  status(false,state?"Restoring your saved machine...":"Starting Linux...");
+  if(!state)say("Starting Linux. The first start takes a little while...",90);
+  const opts={
+    wasm_fn:env=>WebAssembly.instantiate(files.wasm,env).then(r=>r.instance.exports),
+    memory_size:128*1024*1024,vga_memory_size:2*1024*1024,
+    bios:{buffer:files.bios.slice(0)},vga_bios:{buffer:files.vgabios.slice(0)},
+    bzimage:{buffer:files.kernel.slice(0)},initrd:{buffer:files.initrd.slice(0)},
+    cmdline:"console=ttyS0 quiet loglevel=3 tsc=reliable",
+    uart1:true,autostart:true,disable_keyboard:true,disable_mouse:true,disable_speaker:true
+  };
+  if(state){
+    opts.initial_state={buffer:state};
+    // If the saved machine can't be restored, start a fresh one instead
+    setTimeout(()=>{if(my===gen&&!ready){say("Your saved machine couldn't be restored, so here's a fresh one.",33);boot(true)}},20000);
+  }
+  const e=new V86(opts);emu=e;
+  let q=[],tail="";
+  const flush=()=>{term.write(Uint8Array.from(q));q=[]};
+  e.add_listener("serial0-output-byte",b=>{
+    if(emu!==e)return;
+    if(!q.length)setTimeout(flush,8);
+    q.push(b);
+    if(!ready){tail=(tail+String.fromCharCode(b)).slice(-4);if(tail.endsWith("$ ")||tail.endsWith("$ \x1b[")){ready=true;status(true,"Running");refit();sendSize();term.focus()}}
+  });
+  if(state)e.add_listener("emulator-started",()=>{if(emu!==e)return;ready=true;status(true,"Running · restored");sendSize();say("Your saved machine is back. Press Enter for a prompt.",32);term.focus()});
+}
+
+term.onData(d=>{if(emu){emu.serial_send_bytes(0,enc.encode(d));dirty=true}});
 function sendText(t){
-  if(!ws||ws.readyState!==1){status(false,"Not connected. Press Reconnect.");return}
+  if(!emu||!ready){status(!!ready,"Linux is still starting. Try again in a moment.");return}
   $("app").classList.remove("closed");
   host.classList.remove("flash");void host.offsetWidth;host.classList.add("flash");
   term.paste(t);term.focus();
 }
 const ro=new ResizeObserver(refit);ro.observe(host);
-$("recon").addEventListener("click",connect);
-$("tclear").addEventListener("click",()=>{term.clear();term.focus()});
+$("tclear")&&$("tclear").addEventListener("click",()=>{term.clear();term.focus()});
+$("tsave").addEventListener("click",saveMachine);
+let armed=null;
+$("tfresh").addEventListener("click",async ev=>{
+  const b=ev.currentTarget;
+  if(!armed){b.textContent="Sure? Click again";armed=setTimeout(()=>{armed=null;b.textContent="Start over"},3000);return}
+  clearTimeout(armed);armed=null;b.textContent="Start over";
+  if(canSave)try{await tx("readwrite",s=>s.clear())}catch(e){}
+  boot(true);
+});
 $("toggle").addEventListener("click",e=>{const c=$("app").classList.toggle("closed");e.target.textContent=c?"Show":"Hide";if(!c)setTimeout(refit,0)});
-connect();
+setInterval(()=>{if(dirty)saveMachine()},120000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&dirty)saveMachine()});
+
+(async()=>{
+  try{await tx("readonly",s=>s.count());canSave=true}catch(e){canSave=false;$("tsave").classList.add("hide")}
+  if(typeof V86==="undefined"||!self.DecompressionStream){status(false,"Not supported");say("This browser can't run the Linux machine. Use a current version of Chrome, Edge, Firefox or Safari.",31);return}
+  boot(false);
+})();
 }
 </script>
 </body>

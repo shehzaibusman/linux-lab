@@ -1,0 +1,11 @@
+#!/bin/sh
+hostname -F /etc/hostname
+ip link set lo up
+mkdir -p /var/spool/cron/crontabs /var/log
+crond -b -L /var/log/cron.log
+# The page sends "rows cols" on the second serial port whenever the window
+# changes size; apply it to the main console so programs wrap correctly.
+(
+  stty -F /dev/ttyS1 -echo 2>/dev/null
+  while read -r r c; do stty -F /dev/ttyS0 rows "$r" cols "$c" 2>/dev/null; done < /dev/ttyS1
+) &

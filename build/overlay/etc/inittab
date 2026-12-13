@@ -1,0 +1,3 @@
+::sysinit:/etc/lab-init
+ttyS0::respawn:/bin/login -f learner
+::ctrlaltdel:/sbin/reboot
