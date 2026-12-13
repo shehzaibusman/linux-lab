@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux lab</title>
+<link rel="stylesheet" href="vendor/xterm.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1620);--ink:light-dark(#14212b,#e6edf2);--mute:light-dark(#53636f,#9fb0bc);--navy:#00416b;--link:light-dark(#00416b,#7cc4f5);--panel:light-dark(#f2f5f8,#122230);--line:light-dark(#d9e1e7,#22384a);--acc:#2fbf71;--term:#0a1118}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Aptos,"Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden}
+code{overflow-wrap:anywhere;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,48%);height:100vh}
+.left{overflow-y:auto;scroll-padding-top:64px}
+.pad{padding:0 24px}
+header{background:var(--navy);color:#fff;padding:32px 24px 28px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 12px}
+header p{margin:0 0 18px;color:#d6e4ee;max-width:62ch}
+.bar{height:12px;background:rgba(255,255,255,.18);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.stat{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:15px;color:#d6e4ee}
+.stat b{color:#fff;font-size:22px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;padding:8px 16px;overflow-x:auto}
+nav a{padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;white-space:nowrap;flex:none}
+nav a:hover,nav a:focus-visible{background:var(--panel)}
+nav a small{color:var(--mute);margin-left:4px}
+.setup{background:var(--panel);border-radius:12px;padding:16px 20px;margin-top:20px}
+.setup h2{font-size:20px;margin:0 0 4px}
+.setup ul{margin:4px 0 0;padding-left:20px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:20px 0 4px}
+.tools input{flex:1 1 220px;font:inherit;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+:focus-visible{outline:3px solid #5aa9e6;outline-offset:2px}
+section{padding:24px 0 4px}
+h2{font-size:26px;line-height:1.15;margin:0 0 4px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+h2 .n{color:var(--link);font-size:15px;font-weight:600}
+.lead{color:var(--mute);margin:0 0 14px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.card.done{background:var(--panel)}
+.card.done h3{text-decoration:line-through;text-decoration-color:var(--acc);text-decoration-thickness:2px}
+.card label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.card input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--acc);flex:none}
+h3{margin:0;font-size:17px;line-height:1.3}
+.card p{margin:0}
+.hint{color:var(--mute);font-size:15px}
+details summary{cursor:pointer;font-weight:600;color:var(--link);min-height:32px;display:flex;align-items:center}
+.sol{background:var(--term);color:#cfe3d6;border-radius:8px;margin-top:6px;overflow:hidden}
+.sol pre{margin:0;padding:12px 14px;font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
+.sol .acts{display:flex;gap:6px;padding:0 8px 8px;flex-wrap:wrap}
+.sol button{min-height:34px;padding:4px 10px;font-size:13px;background:#1c2c3a;color:#fff;border-color:#2c4256}
+.why{font-size:15px;margin-top:8px!important}
+.empty{color:var(--mute);padding:20px 0}
+.foot{color:var(--mute);font-size:15px;padding:28px 0 40px}
+.foot a{color:var(--link)}
+aside{background:var(--term);display:flex;flex-direction:column;border-left:1px solid #1f3346}
+.tbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#14202b;color:#cfe3d6;font-size:14px}
+.tbar .dot{width:10px;height:10px;border-radius:50%;background:#e5534b;flex:none}
+.tbar .dot.on{background:var(--acc)}
+.tbar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbar button{min-height:34px;padding:4px 10px;font-size:13px;background:#1c2c3a;color:#fff;border-color:#2c4256}
+#term{flex:1;padding:8px 0 0 10px;min-height:0}
+#toggle{display:none}
+.hide{display:none!important}
+@media(max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 45vh}
+  .app.closed{grid-template-rows:minmax(0,1fr) auto}
+  .app.closed #term{display:none}
+  aside{border-left:0;border-top:1px solid #1f3346}
+  #toggle{display:inline-block}
+}
+/* animations */
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes tick{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,191,113,.7)}70%{box-shadow:0 0 0 8px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
+@keyframes shine{from{background-position:-200% 0}to{background-position:200% 0}}
+@keyframes flash{0%{box-shadow:inset 0 0 0 0 #2fbf71}30%{box-shadow:inset 0 0 0 3px #2fbf71}100%{box-shadow:inset 0 0 0 0 #2fbf71}}
+@keyframes spark{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+header h1,header p,header .bar,header .stat{animation:up .6s cubic-bezier(.2,.7,.2,1) both}
+header p{animation-delay:.08s}header .bar{animation-delay:.16s}header .stat{animation-delay:.22s}
+.card{transition:transform .18s,box-shadow .18s,border-color .18s,background-color .3s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,30,60,.12);border-color:light-dark(#b9c8d3,#33506a)}
+.card.in{animation:up .45s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--i,0) * 60ms)}
+.card.wait{opacity:0}
+.card.popped{animation:pop .35s ease}
+.card.popped input{animation:tick .35s ease}
+details[open]>:not(summary){animation:up .3s ease both}
+.bar i.full{background:linear-gradient(90deg,#2fbf71 0%,#8ff0b9 50%,#2fbf71 100%);background-size:200% 100%;animation:shine 2s linear infinite}
+.dot.on{animation:pulse 2s infinite}
+#term.flash{animation:flash .7s ease}
+.spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:50;animation:spark .6s ease-out forwards}
+.toast{position:fixed;left:24px;bottom:24px;z-index:60;background:var(--navy);color:#fff;padding:14px 18px;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.3);font-weight:600;animation:up .35s ease both}
+.toast.out{transition:opacity .4s,transform .4s;opacity:0;transform:translateY(10px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.card.wait{opacity:1}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<div class="left">
+  <header>
+    <h1>Linux lab</h1>
+    <p>Forty hands-on challenges in eight levels, with a real Linux terminal beside them. Try each task in the terminal first, open the hint or solution if you get stuck, and tick it off when it works.</p>
+    <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+    <div class="stat"><span><b id="cnt">0</b> of <span id="tot">0</span> done</span><span id="lvl">Start with level 1</span></div>
+  </header>
+  <nav aria-label="Levels"><div class="scroll" id="nav"></div></nav>
+  <main class="pad">
+    <div class="setup">
+      <h2>About the terminal</h2>
+      <ul id="about"></ul>
+    </div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search challenges, for example grep or chmod" aria-label="Search challenges">
+      <button id="todo" aria-pressed="false">Hide finished</button>
+      <button id="reset">Reset progress</button>
+    </div>
+    <p id="confirm" class="hint hide">Clear all ticks? <button id="yes">Yes, clear</button> <button id="no">Keep them</button></p>
+    <div id="levels"></div>
+    <p id="none" class="empty hide">No challenges match that search.</p>
+    <p class="foot">Progress is saved in this browser. Next steps once you finish: run <code>vimtutor</code> after <code>sudo apt install vim</code>, then try <a href="https://overthewire.org/wargames/bandit/" target="_blank" rel="noopener">OverTheWire Bandit</a> for puzzle-style practice.</p>
+  </main>
+</div>
+<aside aria-label="Terminal">
+  <div class="tbar"><i class="dot" id="dot"></i><span id="tstat">Connecting...</span><button id="toggle">Hide</button><button id="tclear">Clear</button><button id="recon">Reconnect</button></div>
+  <div id="term"></div>
+</aside>
+</div>
+
+<script src="vendor/xterm.js"></script>
+<script src="vendor/addon-fit.js"></script>
+<script>
+{
+const TOKEN="__TOKEN__",MODE="__MODE__";
+const L=[
+{id:"nav",t:"Finding your way",d:"Where am I, what is here, and how do I move?",c:[
+["Where am I?","Print the full path of the folder you are in right now.","Look for a command whose name means print working directory.","pwd","The path starts at / (the root). Your home folder is usually /home/yourname."],
+["Look around","List the files in your home folder, including hidden ones, with sizes and dates.","ls takes flags. One shows all files, one shows the long format.","ls -la ~","Hidden files start with a dot. ~ is shorthand for your home folder."],
+["Move and come back","Go to /etc, then /var/log, then jump straight back to your home folder.","cd with no arguments has a special meaning.","cd /etc\ncd /var/log\ncd","cd - goes back to the previous folder; cd .. goes up one level."],
+["Absolute vs relative","From your home folder, reach /usr/share using a relative path.","Count how many levels up you need with ..","cd ~\ncd ../../usr/share\npwd","An absolute path starts with /. A relative one starts from where you are."],
+["Tab completion","Type cd /us and press Tab, then sh and Tab again. Note what happens.","Tab finishes names for you; press it twice to see choices.","cd /us<Tab>sh<Tab>","Tab saves typing and prevents typos. Use it constantly."]]},
+{id:"files",t:"Files and folders",d:"Create, copy, move, rename and delete things safely.",c:[
+["Build a playground","Create ~/playground with subfolders notes, scripts and backup in one command.","mkdir has a flag to create parent folders, and accepts several names.","mkdir -p ~/playground/{notes,scripts,backup}","The {a,b,c} part is brace expansion: the shell turns it into three names."],
+["Make empty files","Inside notes, create day1.txt, day2.txt and day3.txt in one command.","touch creates empty files. Brace expansion works with ranges too.","cd ~/playground/notes\ntouch day{1..3}.txt\nls","touch also updates the modified time of files that exist."],
+["Copy and rename","Copy day1.txt into backup, then rename day3.txt to final.txt.","cp copies; mv both moves and renames.","cp day1.txt ../backup/\nmv day3.txt final.txt","Linux has no separate rename command for single files; mv does it."],
+["Copy a whole folder","Copy the notes folder to backup/notes-copy, with everything inside it.","cp needs a recursive flag for folders.","cd ~/playground\ncp -r notes backup/notes-copy","-r means recursive: go into every subfolder."],
+["Delete carefully","Delete day2.txt, then delete backup/notes-copy and its contents, asking before each file.","rm -i asks for confirmation. rm -r removes folders.","rm notes/day2.txt\nrm -ri backup/notes-copy","There is no recycle bin. Double-check before rm -r, and never run it on / or ~."]]},
+{id:"text",t:"Reading and writing text",d:"Look inside files and write to them without opening an editor.",c:[
+["Write a file","Put the line \"Linux is fun\" into notes/day1.txt, then add a second line without erasing the first.","> overwrites, >> appends.","cd ~/playground\necho \"Linux is fun\" > notes/day1.txt\necho \"Second line\" >> notes/day1.txt","Mixing up > and >> is the most common way to lose a file's contents."],
+["Read it back","Show the whole file, then only its first line, then only its last line.","cat, head and tail. head and tail take -n.","cat notes/day1.txt\nhead -n 1 notes/day1.txt\ntail -n 1 notes/day1.txt","tail -f follows a file as it grows; great for watching logs."],
+["Page through a long file","Open /etc/services so you can scroll and search inside it.","less is a pager. Inside it, / searches and q quits.","less /etc/services","In less: Space for next page, /word to search, n for next match, q to quit."],
+["Count things","How many lines, words and characters are in /etc/passwd?","wc stands for word count.","wc /etc/passwd\nwc -l /etc/passwd","Each line of /etc/passwd is one user account on the system."],
+["Edit with nano","Open notes/final.txt in nano, write three lines, save and exit.","The shortcuts are listed at the bottom. ^ means Ctrl.","nano notes/final.txt\n# Ctrl+O then Enter to save, Ctrl+X to exit","Once comfortable, try vimtutor for the vim editor."]]},
+{id:"perm",t:"Permissions and ownership",d:"Read rwx, change who can do what, and use sudo sensibly.",c:[
+["Read the permissions","Run ls -l in notes and explain what -rw-r--r-- means.","Three groups of three: owner, group, others. r read, w write, x execute.","ls -l ~/playground/notes","-rw-r--r--: owner can read and write; group and others can only read."],
+["Make a file private","Make final.txt readable and writable by you only.","chmod with numbers: r=4, w=2, x=1. Add them per group.","cd ~/playground\nchmod 600 notes/final.txt\nls -l notes/final.txt","600 means owner rw, group nothing, others nothing."],
+["Make a script executable","Create scripts/hello.sh that echoes hello, make it executable and run it.","A file needs the x bit before you can run it with ./","echo 'echo hello' > scripts/hello.sh\nchmod +x scripts/hello.sh\n./scripts/hello.sh","./ means \"in this folder\". The shell does not look in the current folder by default."],
+["Who am I?","Show your username, your user id and the groups you belong to.","Two commands: one short, one with more detail.","whoami\nid","Group membership decides access to shared files and devices."],
+["Use sudo","Read /etc/shadow. It fails as a normal user; then try it with sudo.","sudo runs one command as the administrator (root).","cat /etc/shadow\nsudo cat /etc/shadow","Only use sudo when a command truly needs it. It can change anything on the system."]]},
+{id:"search",t:"Searching and pipes",d:"Find files, find text, and chain commands together.",c:[
+["Find files by name","Find every .conf file under /etc.","find takes a starting folder and a -name pattern in quotes.","find /etc -name \"*.conf\" 2>/dev/null","2>/dev/null hides permission-denied errors by throwing them away."],
+["Find text in files","Show every line in /etc/passwd that contains bash.","grep prints matching lines.","grep bash /etc/passwd","Add -i to ignore case, -n for line numbers, -r to search folders."],
+["Your first pipe","Count how many accounts use bash as their shell, in one line.","| sends one command's output into the next.","grep bash /etc/passwd | wc -l","Pipes are the heart of Linux: small tools joined together."],
+["Sort and dedupe","List the unique shells used in /etc/passwd, sorted, with how many use each.","cut can split on :, then sort, then uniq -c.","cut -d: -f7 /etc/passwd | sort | uniq -c | sort -rn","uniq only removes duplicates that sit next to each other, so sort first."],
+["Save the results","Save the list of .conf files from challenge 1 to ~/playground/confs.txt and count the lines.","Redirect the output of find with >.","find /etc -name \"*.conf\" 2>/dev/null > ~/playground/confs.txt\nwc -l ~/playground/confs.txt","stdout is output 1 and stderr is output 2. You can redirect each separately."]]},
+{id:"proc",t:"Processes and the system",d:"See what is running, stop it, and check disk and memory.",c:[
+["What is running?","List all processes, then look at them live, sorted by CPU.","ps for a snapshot, top for a live view.","ps aux | less\ntop","In top, press q to quit, M to sort by memory, P for CPU."],
+["Run in the background","Start sleep 300 in the background, list your jobs, then bring it to the front.","& at the end starts a background job; jobs lists them; fg brings one back.","sleep 300 &\njobs\nfg %1","Ctrl+Z pauses a foreground job; bg resumes it in the background. Ctrl+C stops it."],
+["Stop a process","Start sleep 600 in the background, find its PID, and end it.","pgrep finds a PID by name; kill sends a signal.","sleep 600 &\npgrep sleep\nkill <PID>","kill sends a polite stop. kill -9 forces it and should be a last resort."],
+["Disk and memory","How full is each disk, and how big is your playground folder?","df for disks, du for folders, free for memory. -h makes sizes readable.","df -h\ndu -sh ~/playground\nfree -h","Full disks are a very common cause of things breaking."],
+["System info","Find the kernel version, the distribution name and how long the machine has been up.","uname, a file in /etc that ends in -release, and uptime.","uname -r\ncat /etc/os-release\nuptime","Knowing your distribution tells you which package manager to use."]]},
+{id:"pkg",t:"Software and networking",d:"Install tools and check that the network works.",c:[
+["Update package lists","Refresh the list of available software.","Debian and Ubuntu use apt; Fedora and RHEL use dnf.","sudo apt update","This downloads the catalog only. Nothing is installed or upgraded yet. On Fedora or RHEL the command is sudo dnf check-update."],
+["Install a tool","Install tree and use it to draw your playground folder.","Same package manager, with install.","sudo apt install tree\ntree ~/playground","sudo apt remove tree takes it off again."],
+["Is the network up?","Show your IP addresses and check you can reach 1.1.1.1.","ip addr for addresses; ping with -c to stop after a few tries.","ip addr\nping -c 4 1.1.1.1","If ping by IP works but by name fails, the problem is DNS."],
+["Fetch a web page","Download the headers of https://example.com.","curl -I shows headers only.","curl -I https://example.com","HTTP/2 200 means success; 404 means not found."],
+["Which ports are open?","List the ports your machine is listening on.","ss shows sockets. -t TCP, -u UDP, -l listening, -n numbers, -p process.","sudo ss -tulnp","This is the first check when a service \"isn't reachable\". A fresh practice machine may show none."]]},
+{id:"script",t:"Your first scripts",d:"Variables, loops and conditions, put together into small tools.",c:[
+["Variables","Store your name in a variable and print a greeting with it.","No spaces around =. Use $ to read the value.","name=\"Sam\"\necho \"Hello, $name\"","Always quote variables: \"$name\" keeps spaces intact."],
+["A loop","Print the numbers 1 to 5, one per line, with a for loop.","for i in {1..5}; do ...; done","for i in {1..5}; do\n  echo \"$i\"\ndone","Loops work on files too: for f in *.txt; do ...; done"],
+["A condition","Print \"found\" if ~/playground/confs.txt exists, and \"missing\" if not.","if [ -f file ]; then ...; else ...; fi","if [ -f ~/playground/confs.txt ]; then\n  echo found\nelse\n  echo missing\nfi","-f checks for a file, -d for a folder. Spaces inside [ ] are required."],
+["Backup script","Write scripts/backup.sh that copies notes into backup/notes-DATE, where DATE is today, then run it.","$(date +%F) inserts today's date. Start the file with #!/bin/bash. Use nano to write it.","#!/bin/bash\nset -e\ndest=~/playground/backup/notes-$(date +%F)\ncp -r ~/playground/notes \"$dest\"\necho \"Backed up to $dest\"","This is the file's content, not commands to paste. set -e stops the script at the first error, which is safer."],
+["Schedule it","Set the backup script to run every day at 6 PM.","crontab -e edits your scheduled jobs. Fields: minute hour day month weekday.","crontab -e\n# add this line:\n0 18 * * * $HOME/playground/scripts/backup.sh","crontab -l lists your jobs. The practice machine doesn't run the cron service, so the job is saved but won't fire here."]]}
+];
+const K="linux-challenges-v1";
+let done={};try{done=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(done))}catch(e){}};
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const total=L.reduce((a,l)=>a+l.c.length,0);
+$("tot").textContent=total;
+const sol={};
+$("levels").innerHTML=L.map((l,i)=>`<section id="${l.id}"><h2><span class="n">Level ${i+1}</span>${esc(l.t)}</h2><p class="lead">${esc(l.d)}</p><div class="grid">${l.c.map((c,j)=>{const k=l.id+"-"+(j+1);sol[k]=c[3];return `<article class="card" data-k="${k}" data-s="${esc((c[0]+" "+c[1]+" "+c[3]).toLowerCase())}"><label><input type="checkbox" id="c-${k}"><h3>${i+1}.${j+1} ${esc(c[0])}</h3></label><p>${esc(c[1])}</p><details><summary>Hint</summary><p class="hint">${esc(c[2])}</p></details><details><summary>Solution</summary><div class="sol"><pre>${esc(c[3])}</pre><div class="acts"><button type="button" data-send="${k}">Put in terminal</button><button type="button" data-copy="${k}">Copy</button></div></div><p class="why">${esc(c[4])}</p></details></article>`}).join("")}</div></section>`).join("");
+
+const about=MODE==="local"
+ ?["This terminal is your own computer's shell. Be careful with rm and sudo.","On a Mac a few commands differ from Linux (apt, ip, ss, free are missing). Restart with ./start.sh (no --local) for the Ubuntu practice machine."]
+ :["The terminal on the right is a real Ubuntu 24.04 machine running in Docker on your computer. Nothing you do there touches your own files.","You are user learner, with sudo and no password. Your home folder is kept between sessions; run ./start.sh --reset-home to wipe it.","Put in terminal types a solution at the prompt without running it. Read it, edit placeholders like &lt;PID&gt;, then press Enter.","Use --help after any command (ls --help) to see its options."];
+$("about").innerHTML=about.map(s=>`<li>${s}</li>`).join("");
+
+const nav=$("nav");
+function paint(){
+  let n=0;
+  document.querySelectorAll(".card").forEach(el=>{const on=!!done[el.dataset.k];el.classList.toggle("done",on);el.querySelector("input").checked=on;if(on)n++});
+  $("cnt").textContent=n;
+  $("fill").style.width=(n/total*100)+"%";$("fill").classList.toggle("full",n===total);
+  const next=L.findIndex(l=>l.c.some((c,j)=>!done[l.id+"-"+(j+1)]));
+  $("lvl").textContent=next<0?"All levels complete":"Next up: level "+(next+1);
+  nav.innerHTML=L.map((l,i)=>{const d=l.c.filter((c,j)=>done[l.id+"-"+(j+1)]).length;return `<a href="#${l.id}">${i+1}. ${esc(l.t)}<small>${d}/${l.c.length}</small></a>`}).join("");
+  filter();
+}
+const q=$("q"),todo=$("todo");
+function filter(){
+  const s=q.value.trim().toLowerCase(),h=todo.getAttribute("aria-pressed")==="true";let any=false;
+  document.querySelectorAll("section[id]").forEach(sec=>{let vis=0;sec.querySelectorAll(".card").forEach(el=>{const show=(!s||el.dataset.s.includes(s))&&!(h&&done[el.dataset.k]);el.classList.toggle("hide",!show);if(show)vis++});sec.classList.toggle("hide",!vis);if(vis)any=true});
+  $("none").classList.toggle("hide",any);
+}
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function burst(el){
+  if(calm)return;const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,cols=["#2fbf71","#5aa9e6","#ffd166","#00416b"];
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2,d=28+Math.random()*22,p=document.createElement("i");p.className="spark";p.style.left=cx-4+"px";p.style.top=cy-4+"px";p.style.background=cols[i%4];p.style.setProperty("--x",Math.cos(a)*d+"px");p.style.setProperty("--y",Math.sin(a)*d+"px");document.body.appendChild(p);setTimeout(()=>p.remove(),650)}
+}
+function toast(msg){
+  const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);
+  setTimeout(()=>{t.classList.add("out");setTimeout(()=>t.remove(),450)},2600);
+}
+$("levels").addEventListener("change",e=>{
+  const c=e.target.closest(".card");if(!c)return;
+  if(e.target.checked){
+    done[c.dataset.k]=1;c.classList.remove("popped");void c.offsetWidth;c.classList.add("popped");burst(e.target);
+    const li=L.findIndex(l=>c.dataset.k.startsWith(l.id+"-")),l=L[li];
+    if(l.c.every((x,j)=>done[l.id+"-"+(j+1)]))toast(Object.keys(done).length===total?"All 40 challenges done. You know your way around Linux!":`Level ${li+1} complete: ${l.t}`);
+  }else delete done[c.dataset.k];
+  save();paint()});
+if(!calm&&"IntersectionObserver" in window){
+  document.querySelectorAll(".grid").forEach(g=>g.querySelectorAll(".card").forEach((c,i)=>{c.style.setProperty("--i",i);c.classList.add("wait")}));
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.querySelectorAll(".card").forEach(c=>{c.classList.remove("wait");c.classList.add("in")});io.unobserve(e.target)}}),{root:document.querySelector(".left"),threshold:.05});
+  document.querySelectorAll(".grid").forEach(g=>io.observe(g));
+}
+$("levels").addEventListener("click",async e=>{
+  const s=e.target.closest("[data-send]");
+  if(s){sendText(sol[s.dataset.send]);return}
+  const b=e.target.closest("[data-copy]");if(!b)return;
+  try{await navigator.clipboard.writeText(sol[b.dataset.copy]);b.textContent="Copied"}catch(err){b.textContent="Select and copy"}
+  setTimeout(()=>b.textContent="Copy",1600)});
+q.addEventListener("input",filter);
+todo.addEventListener("click",()=>{todo.setAttribute("aria-pressed",todo.getAttribute("aria-pressed")==="true"?"false":"true");filter()});
+const cf=$("confirm");
+$("reset").addEventListener("click",()=>cf.classList.remove("hide"));
+$("no").addEventListener("click",()=>cf.classList.add("hide"));
+$("yes").addEventListener("click",()=>{done={};save();cf.classList.add("hide");paint()});
+paint();
+
+// Terminal
+const host=$("term"),dot=$("dot"),tstat=$("tstat");
+const term=new Terminal({fontFamily:'ui-monospace,Menlo,Consolas,monospace',fontSize:14,cursorBlink:true,scrollback:5000,theme:{background:"#0a1118",foreground:"#cfe3d6",cursor:"#2fbf71",selectionBackground:"#2c4a63"}});
+const fit=new FitAddon.FitAddon();
+term.loadAddon(fit);term.open(host);
+let ws=null;
+const status=(on,msg)=>{dot.classList.toggle("on",on);tstat.textContent=msg};
+const sendSize=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({r:[term.cols,term.rows]}))};
+const refit=()=>{try{fit.fit()}catch(e){}};
+function connect(){
+  if(location.protocol==="file:"||TOKEN.startsWith("__")){status(false,"Not started");term.write("Start the lab with ./start.sh in the linux-lab folder, then use the page it opens.\r\n");return}
+  if(ws)try{ws.close()}catch(e){}
+  term.reset();status(false,MODE==="local"?"Starting your shell...":"Starting Ubuntu...");
+  ws=new WebSocket(`ws://${location.host}/ws?t=${encodeURIComponent(TOKEN)}`);
+  ws.binaryType="arraybuffer";
+  ws.onopen=()=>{status(true,MODE==="local"?"Connected: this computer":"Connected: Ubuntu practice machine");refit();sendSize();term.focus()};
+  ws.onmessage=e=>term.write(new Uint8Array(e.data));
+  ws.onclose=()=>{status(false,"Disconnected");term.write("\r\n\x1b[33m[Session ended. Press Reconnect to start a new one.]\x1b[0m\r\n")};
+}
+term.onData(d=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({i:d}))});
+term.onResize(sendSize);
+function sendText(t){
+  if(!ws||ws.readyState!==1){status(false,"Not connected. Press Reconnect.");return}
+  $("app").classList.remove("closed");
+  host.classList.remove("flash");void host.offsetWidth;host.classList.add("flash");
+  term.paste(t);term.focus();
+}
+const ro=new ResizeObserver(refit);ro.observe(host);
+$("recon").addEventListener("click",connect);
+$("tclear").addEventListener("click",()=>{term.clear();term.focus()});
+$("toggle").addEventListener("click",e=>{const c=$("app").classList.toggle("closed");e.target.textContent=c?"Show":"Hide";if(!c)setTimeout(refit,0)});
+connect();
+}
+</script>
+</body>
+</html>
