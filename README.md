@@ -4,8 +4,9 @@
 
 ## Start
 
-1. Download this repo (green **Code** button, then **Download ZIP**) and unzip it.
-2. Double-click `index.html`.
+1. Download this repo: green **Code** button, then **Download ZIP**. Or `git clone` it.
+2. Unzip it. On Windows, right-click the ZIP and choose **Extract All** first; opening `index.html` from inside the ZIP won't work.
+3. Double-click `index.html`.
 
 That's it. The page opens in your browser and boots a small Linux machine (Alpine Linux) in the terminal on the right. It's built to work offline on any computer with a current Chrome, Edge, Firefox or Safari.
 
